@@ -78,6 +78,8 @@ input[type=date]:focus,textarea:focus,input.plain:focus{outline:none;border-colo
 .q>.qt{font-weight:600;display:block;margin-bottom:6px}
 .hint{display:block;font-size:14px;color:var(--muted);margin:-2px 0 8px}
 .opts .chk span b{color:var(--ink)}
+.ideas ul{margin:4px 0 4px;padding-left:18px}
+.ideas li{margin-bottom:3px}
 .horizon{background:var(--sage-l);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--sage-d);margin-bottom:12px}
 .horizon.sticky{position:sticky;top:0;z-index:5;border:1px solid #cfdcd2}
 table.tot{width:100%;border-collapse:collapse;margin:8px 0}
@@ -648,6 +650,148 @@ function viewP5(app) {
   $('btn-next').addEventListener('click', function () { go('p6'); });
 }
 
+/* ---------- ideas para la reflexión (Paso 6) ----------
+   Se eligen según las respuestas de la persona. Todo se calcula en el teléfono. */
+var IDEAS_DEC = {
+  NEG_A0: [
+    "Hoy no tengo dinero disponible, así que revisaría qué pagos puedo mover de fecha o negociar antes de mi próximo ingreso.",
+    "Esperaría a cobrar para cualquier compra que no sea necesaria.",
+    "Haría una lista de lo que sí o sí debo pagar primero y de lo que puede esperar.",
+    "Pediría más plazo en algún pago antes de que venza, en lugar de esperar a que se atrase."
+  ],
+  NEG_SMALL: [
+    "Me faltan {faltante}, una diferencia que podría cerrar revisando gastos que se pueden posponer.",
+    "Revisaría si algún gasto puede esperar hasta mi próximo ingreso.",
+    "Antes de comprar algo nuevo, cubriría lo que ya tiene fecha de pago.",
+    "Buscaría una pequeña reducción en mis gastos variables para cerrar la diferencia."
+  ],
+  NEG_BIG: [
+    "Mi dinero de hoy cubre el {cubre} de lo pendiente, así que tengo que priorizar con calma.",
+    "Pagaría primero lo esencial (vivienda, servicios, alimentación) y después lo demás.",
+    "Revisaría cuáles pagos pueden moverse de fecha y cuáles no.",
+    "Pensaría si un ingreso extra o un cobro pendiente puede ayudarme a cubrir la diferencia."
+  ],
+  ZERO: [
+    "No me sobra nada, así que antes de cualquier gasto nuevo revisaría de dónde saldría ese dinero.",
+    "Mantendría mis gastos tal como están hasta mi próximo ingreso.",
+    "Buscaría reducir un gasto variable para tener un pequeño colchón.",
+    "Esperaría a cobrar antes de decidir una compra que no estaba prevista."
+  ],
+  POS_TIGHT: [
+    "Me queda un margen pequeño; lo cuidaría para posibles imprevistos antes de gastarlo.",
+    "Reservaría aunque sea una parte pequeña, por ejemplo {decima}, como colchón.",
+    "Dejaría ese margen intacto hasta mi próximo ingreso.",
+    "Evitaría compras no planeadas hasta que mi margen sea más cómodo."
+  ],
+  POS_MID: [
+    "Tengo un margen razonable de {margen}; podría separar la mitad ({mitad}) para una meta.",
+    "Pagaría primero lo que ya tiene fecha y guardaría una parte antes de gastar el resto.",
+    "Dividiría mi margen entre ahorro, algo para disfrutar y un colchón para imprevistos.",
+    "Aprovecharía para adelantar un pago o reducir una deuda pequeña."
+  ],
+  POS_WIDE: [
+    "Tengo un margen cómodo de {margen}; podría destinar la mitad ({mitad}) a ahorro o a una meta.",
+    "Armaría un pequeño fondo de emergencia con una parte de este margen.",
+    "Elegiría una meta concreta para este dinero antes de que se vaya en gastos pequeños.",
+    "Aun con margen, mantendría un colchón para imprevistos y decidiría el resto con intención."
+  ]
+};
+var IDEAS_FOC = {
+  tarjeta: [
+    "Mi pago de tarjeta pesa bastante en mis compromisos; revisaría qué compras hacen que sea tan alto.",
+    "Antes de usar la tarjeta otra vez, miraría cuánto me costará pagarla en el próximo vencimiento.",
+    "Revisaría si puedo pagar más que el mínimo para que la deuda no se acumule."
+  ],
+  vivienda: [
+    "Mi vivienda es la parte más grande de mis compromisos, así que mi situación depende mucho de ella.",
+    "Como la vivienda no se puede mover, ajustaría primero los gastos que sí puedo mover.",
+    "Revisaría si puedo ahorrar en los servicios del hogar para aliviar la carga."
+  ],
+  prestamos: [
+    "Mis préstamos ocupan una parte importante; revisaría si alguno puedo terminar de pagar antes.",
+    "Antes de tomar otro compromiso, miraría cuánto de mi dinero ya está comprometido.",
+    "Anotaría la fecha de cada cuota para no pagar de más por atrasos."
+  ],
+  alimentacion: [
+    "La alimentación es una parte grande de mis gastos; planearía las compras para evitar gastos de último momento.",
+    "Haría una lista antes de ir al supermercado y la seguiría.",
+    "Revisaría cuánto gasto en comidas fuera de casa frente a cocinar en casa."
+  ],
+  estimados: [
+    "Varios montos son estimados, así que antes de decidir revisaría las cifras reales.",
+    "Actualizaría mis estimados cuando tenga los montos exactos.",
+    "Dejaría un colchón por si algún estimado resulta mayor."
+  ]
+};
+var IDEAS_CMP = {
+  menos: [
+    "Pensaba que tenía más porque no estaba contando el pago de la tarjeta ni los gastos pequeños.",
+    "Me di cuenta de que algunos compromisos estaban en mi cabeza pero no en mis cuentas.",
+    "Tengo menos de lo que creía, pero ahora sé en qué números apoyarme para decidir.",
+    "Creí que mi saldo era mi dinero libre y no lo es: una parte ya tiene destino."
+  ],
+  mas: [
+    "Tengo más de lo que imaginaba; quizá estaba contando de más lo que debía.",
+    "Me sorprendió tener margen: puedo decidir qué hacer con él en lugar de gastarlo sin pensar.",
+    "Antes sentía incertidumbre y ahora tengo una cifra concreta.",
+    "Tengo más de lo que pensaba, aunque no olvido que pueden aparecer imprevistos."
+  ],
+  igual: [
+    "Mi intuición estaba bastante cerca; ya conocía mis números.",
+    "Acerté, pero ahora puedo comprobar de dónde sale la cifra.",
+    "Lo que sentía coincide con lo que veo, y eso me da tranquilidad."
+  ],
+  sinGuess: [
+    "Ahora tengo una cifra concreta en lugar de una impresión.",
+    "Lo que más me llamó la atención fue ver cuánto se va en un solo rubro.",
+    "Me sirvió ver todo junto: lo que tengo y lo que ya está comprometido."
+  ]
+};
+function ideaSeed() { return Math.floor((state.startedAt || 0) / 60000) % 97; }
+function pickIdeas(list, n, seed) {
+  var out = [], i;
+  for (i = 0; i < list.length && out.length < n; i++) out.push(list[(seed + i) % list.length]);
+  return out;
+}
+function ideaScenario(r) {
+  if (r.disp < 0) {
+    if (r.A === 0) return 'NEG_A0';
+    return (-r.disp <= r.B * 0.2) ? 'NEG_SMALL' : 'NEG_BIG';
+  }
+  if (r.disp === 0) return 'ZERO';
+  var ratio = r.A > 0 ? r.disp / r.A : 0;
+  return ratio < 0.15 ? 'POS_TIGHT' : (ratio < 0.4 ? 'POS_MID' : 'POS_WIDE');
+}
+function ideaFocus(r) {
+  if (!(r.B > 0)) return null;
+  function v(id) { var i = infoOf(item(id)); return i.status === 'done' ? i.value : 0; }
+  var card = 0;
+  if (!state.noCard) { var cp = parseAmount(state.cardPay.raw); card = cp.value || 0; }
+  if (card / r.B >= 0.35) return 'tarjeta';
+  if (v('vivienda') / r.B >= 0.4) return 'vivienda';
+  if (v('prestamos') / r.B >= 0.25) return 'prestamos';
+  if (v('alimentacion') / r.B >= 0.2) return 'alimentacion';
+  if (r.est > 0) return 'estimados';
+  return null;
+}
+function ideasForCompare(r) {
+  var g = parseAmount(state.guess.raw), key = 'sinGuess';
+  if (!state.guess.skipped && g.value !== undefined) { var d = r.disp - g.value; key = d < 0 ? 'menos' : (d > 0 ? 'mas' : 'igual'); }
+  return pickIdeas(IDEAS_CMP[key], 2, ideaSeed());
+}
+function ideasForDecision(r) {
+  var sc = IDEAS_DEC[ideaScenario(r)], tag = ideaFocus(r), s = ideaSeed();
+  if (tag) return pickIdeas(sc, 2, s).concat(pickIdeas(IDEAS_FOC[tag], 1, s));
+  return pickIdeas(sc, 3, s);
+}
+function fillIdea(t, r) {
+  var cubre = r.B > 0 ? Math.min(99, Math.floor(r.A / r.B * 100)) + '%' : '0%';
+  return t.replace('{margen}', fmt(r.disp)).replace('{mitad}', fmt(Math.round(r.disp / 2))).replace('{decima}', fmt(Math.round(r.disp / 10)))
+    .replace('{faltante}', fmt(-r.disp)).replace('{cubre}', cubre);
+}
+function ideasHtml(title, list, r) {
+  return '<div class="hint ideas"><b>' + title + '</b><ul>' + list.map(function (x) { return '<li>' + esc(fillIdea(x, r)) + '</li>'; }).join('') + '</ul></div>';
+}
 function viewP6(app) {
   var r = compute();
   if (r.disp === null) { go('p3'); return; }
@@ -663,8 +807,8 @@ function viewP6(app) {
     cmp = '<p class="muted">No registraste una estimación inicial, así que no hay comparación. Según el ejercicio tienes ' + fmt(r.disp) + ' disponibles.</p>';
   }
   app.innerHTML = '<div class="card"><h2>Paso 6. Reflexiona</h2>' + cmp +
-    '<div class="q"><label class="qt" for="rf1">¿Tienes más o menos dinero del que imaginabas?</label><textarea id="rf1"></textarea></div>' +
-    '<div class="q"><label class="qt" for="rf2">¿Qué decisión tomarías ahora que conoces esta información?</label><textarea id="rf2"></textarea></div>' +
+    '<div class="q"><label class="qt" for="rf1">¿Tienes más o menos dinero del que imaginabas?</label>' + ideasHtml('Ideas para pensar (no son consejos financieros):', ideasForCompare(r), r) + '<textarea id="rf1"></textarea></div>' +
+    '<div class="q"><label class="qt" for="rf2">¿Qué decisión tomarías ahora que conoces esta información?</label>' + ideasHtml('Ideas para pensar:', ideasForDecision(r), r) + '<textarea id="rf2"></textarea></div>' +
     '<p class="muted">Estas respuestas son para ti: se quedan en tu teléfono y no se envían.</p>' +
     (state.minutes ? '<p class="muted">Tiempo del ejercicio: ' + state.minutes + (state.minutes === 1 ? ' minuto' : ' minutos') + '.</p>' : '') +
     '<p>No necesitas tener todas las respuestas desde el primer día. Lo importante es comenzar a conocer tu situación, comprobar tus números y mejorar tus decisiones conforme tengas información más precisa.</p>' +
