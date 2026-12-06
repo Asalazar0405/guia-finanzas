@@ -165,7 +165,7 @@ var GROUPS = [
     {id:'otrospagos',label:'Otros pagos pendientes', ex:'cualquier pago que no encaje arriba'}
   ]},
   { id:'tarjetas', title:'Tarjetas de crédito', items:[
-    {id:'tarjextra', label:'Compras con tarjeta que aún no están en ese pago', ex:'compras hechas después del corte'}
+    /* sin campos adicionales: solo el pago del Paso 1 */
   ]},
   { id:'gastos', title:'Gastos necesarios hasta tu próximo ingreso', items:[
     {id:'alimentacion', label:'Alimentación', ex:'supermercado o comidas del trabajo'},
@@ -471,7 +471,7 @@ function viewP1(app) {
         '<input type="date" id="in_date" min="' + isoToday() + '"><div class="read bad" id="datewarn" aria-live="polite"></div></div>' +
       '<div class="notice">Elige la fecha de tu <b>próximo</b> ingreso, no la del siguiente. Ese día marca el final del período que vas a revisar. El monto de ese ingreso no se suma a lo que tienes hoy, por eso no lo pedimos.</div>' +
       '<div class="field"><span class="lab" style="display:block;font-weight:600">Próximo pago de tarjeta</span>' +
-        '<span class="ex">Dónde encontrarlo: aplicación bancaria o estado de cuenta. Es el monto que pagarás en tu próximo vencimiento. Recuerda que la fecha de corte no es la fecha de pago.</span>' +
+        '<span class="ex">Dónde encontrarlo: en la aplicación de tu banco, busca el «monto a pagar» de tu tarjeta. Es lo que ya compraste con ella y el banco te pide pagar en su próxima fecha de vencimiento. Si esa fecha cae después de tu próximo ingreso, escribe 0.</span>' +
         '<label class="chk"><input type="checkbox" id="nocard"> No uso tarjeta de crédito</label>' +
         '<div id="cardbox">' + moneyField('cardpay', {label:'Monto del próximo pago', ex:''}) + '</div>' +
       '</div>' +
@@ -527,8 +527,8 @@ function viewP2(app) {
         var cp = parseAmount(state.cardPay.raw);
         html += '<div class="fixed-line">El próximo pago que anotaste en el Paso 1 ya está incluido: <b>' + (cp.value !== undefined ? fmt(cp.value) : '—') + '</b>. ' +
           '<a href="#" id="lnk-card">Cambiarlo</a></div>' +
-          '<p>Si tienes compras adicionales que todavía no están incluidas en ese monto, súmalas para reservar también ese dinero. Cada compra debe contabilizarse una sola vez.</p>' +
-          '<p class="muted">Recuerda que la fecha de corte no es la fecha de pago. Consulta cuánto debes pagar y cuándo vence.</p>';
+          '<p>Ese pago cubre lo que <b>ya compraste</b> con tarjeta. Lo que vayas a comprar de aquí a tu próximo ingreso se anota abajo, en su categoría (alimentación, transporte…), lo pagues con tarjeta o en efectivo.</p>' +
+          '<p class="muted">Si la fecha de vencimiento de tu tarjeta cae después de tu próximo ingreso, ese pago todavía no entra: vuelve al Paso 1 y escribe 0.</p>';
         g.items.forEach(function (it) { html += moneyField(it.id, {label:it.label, ex:it.ex, na:true}); });
       }
     } else {
