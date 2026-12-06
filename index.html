@@ -80,6 +80,8 @@ input[type=date]:focus,textarea:focus,input.plain:focus{outline:none;border-colo
 .opts .chk span b{color:var(--ink)}
 .ideas ul{margin:4px 0 4px;padding-left:18px}
 .ideas li{margin-bottom:3px}
+.sel{width:100%;height:52px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:17px;padding:0 12px;color:var(--ink)}
+.sel:focus{outline:none;border-color:var(--sage-d);box-shadow:0 0 0 3px rgba(127,159,137,.3)}
 .horizon{background:var(--sage-l);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--sage-d);margin-bottom:12px}
 .horizon.sticky{position:sticky;top:0;z-index:5;border:1px solid #cfdcd2}
 table.tot{width:100%;border-collapse:collapse;margin:8px 0}
@@ -153,6 +155,37 @@ var CONFIG = {
   }
 };
 
+/* Lista de espera del ebook (formulario aparte; solo guarda el contacto).
+   Mientras diga PEGAR_..., la invitación no se muestra. */
+CONFIG.wait = {
+  formId: 'PEGAR_ID_LISTA_ESPERA',
+  publicUrl: 'PEGAR_URL_LISTA_ESPERA',
+  entries: { contacto: 'PEGAR_ENTRY_CONTACTO', acepto: 'PEGAR_ENTRY_ACEPTO' }
+};
+
+/* Monedas: dec = decimales; th = separador de miles; dp = separador decimal al mostrar;
+   s = escala aproximada SOLO para los ejemplos de la guía (no es un tipo de cambio). */
+var CURRENCIES = {
+  CRC:{label:'Colones costarricenses (₡) — CRC', sym:'₡', dec:0, th:'.', dp:',', s:1000},
+  USD:{label:'Dólares estadounidenses ($) — USD', sym:'$', dec:2, th:',', dp:'.', s:1},
+  MXN:{label:'Pesos mexicanos ($) — MXN', sym:'$', dec:2, th:',', dp:'.', s:20},
+  COP:{label:'Pesos colombianos ($) — COP', sym:'$', dec:0, th:'.', dp:',', s:4000},
+  PEN:{label:'Soles peruanos (S/) — PEN', sym:'S/', dec:2, th:',', dp:'.', s:4},
+  CLP:{label:'Pesos chilenos ($) — CLP', sym:'$', dec:0, th:'.', dp:',', s:900},
+  ARS:{label:'Pesos argentinos ($) — ARS', sym:'$', dec:2, th:'.', dp:',', s:1000},
+  UYU:{label:'Pesos uruguayos ($U) — UYU', sym:'$U', dec:2, th:'.', dp:',', s:40},
+  BOB:{label:'Bolivianos (Bs) — BOB', sym:'Bs', dec:2, th:'.', dp:',', s:7},
+  PYG:{label:'Guaraníes (₲) — PYG', sym:'₲', dec:0, th:'.', dp:',', s:7000},
+  GTQ:{label:'Quetzales (Q) — GTQ', sym:'Q', dec:2, th:',', dp:'.', s:8},
+  HNL:{label:'Lempiras (L) — HNL', sym:'L', dec:2, th:',', dp:'.', s:25},
+  NIO:{label:'Córdobas (C$) — NIO', sym:'C$', dec:2, th:',', dp:'.', s:36},
+  DOP:{label:'Pesos dominicanos (RD$) — DOP', sym:'RD$', dec:2, th:',', dp:'.', s:60},
+  EUR:{label:'Euros (€) — EUR', sym:'€', dec:2, th:'.', dp:',', s:1},
+  OTRA:{label:'Otra moneda…', sym:'', dec:2, th:',', dp:'.', s:1}
+};
+var CUR_ORDER = ['CRC','USD','MXN','COP','PEN','CLP','ARS','UYU','BOB','PYG','GTQ','HNL','NIO','DOP','EUR','OTRA'];
+var CODES_RE = /(crc|usd|mxn|cop|pen|clp|ars|uyu|bob|pyg|gtq|hnl|nio|dop|eur|colones|dólares|dolares|pesos|soles|euros)/ig;
+
 var KEY = 'fi_guia_v11';
 var STEPS = ['welcome','pre','p1','p2','p3','p4','p5','p6','survey','thanks'];
 
@@ -183,7 +216,7 @@ var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
 /* ---------- estado y persistencia temporal (solo esta pestaña) ---------- */
 function defaultState() {
   return {
-    step:'welcome', currency:null, startedAt:null, minutes:null,
+    step:'welcome', currency:null, curSym:'', startedAt:null, minutes:null,
     guess:{raw:'', skipped:false},
     a:{raw:'', est:false},
     date:'', noCard:false, cardPay:{raw:'', est:false},
@@ -203,6 +236,8 @@ var state = defaultState();
     var d = defaultState();
     for (var k in d) { if (s[k] !== undefined) d[k] = s[k]; }
     state = d;
+    if (state.currency && !CURRENCIES[state.currency]) state.currency = null;
+    if (state.currency === 'OTRA' && !String(state.curSym || '').trim()) state.currency = null;
     if (!state.currency && state.step !== 'welcome') state.step = 'welcome';
     if (state.step === 'thanks') state.step = 'welcome';
   }
@@ -216,15 +251,26 @@ function save() {
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function cur() { return state.currency; }
+function cinfo(c) {
+  c = c || cur();
+  var i = CURRENCIES[c] || CURRENCIES.USD;
+  if (c === 'OTRA') return {sym: String(state.curSym || '').trim(), dec:2, th:',', dp:'.', s:1};
+  return i;
+}
+/* Ejemplos redondos para la moneda elegida (m = múltiplo de la escala). */
+function exWhole(m) { var i = cinfo(); return Math.round(m * i.s); }
+function exMinor(m) { var i = cinfo(); return exWhole(m) * (i.dec ? 100 : 1); }
+function fmtWhole(m) { var i = cinfo(); return i.sym + group(String(exWhole(m)), i.th); }
+function exRead() { var i = cinfo(); return i.dec ? String(exWhole(40)) + '.50' : String(exWhole(25)); }
 function group(str, sep) { return str.replace(/\B(?=(\d{3})+(?!\d))/g, sep); }
 
-/* Los montos se guardan en unidades menores: colones enteros (CRC) o centavos (USD). */
+/* Los montos se guardan en unidades menores: enteros (monedas sin decimales) o centavos. */
 function fmt(v, c) {
-  c = c || cur();
+  var i = cinfo(c);
   var neg = v < 0; v = Math.abs(v);
   var s;
-  if (c === 'CRC') { s = '₡' + group(String(Math.round(v)), '.'); }
-  else { var cents = v % 100, whole = (v - cents) / 100; s = '$' + group(String(whole), ',') + '.' + (cents < 10 ? '0' : '') + cents; }
+  if (i.dec === 0) { s = i.sym + group(String(Math.round(v)), i.th); }
+  else { var cents = v % 100, whole = (v - cents) / 100; s = i.sym + group(String(whole), i.th) + i.dp + (cents < 10 ? '0' : '') + cents; }
   return (neg ? '−' : '') + s;
 }
 
@@ -233,7 +279,10 @@ function parseAmount(raw, c) {
   if (raw === null || raw === undefined) return {empty:true};
   var s = String(raw).trim();
   if (s === '') return {empty:true};
-  s = s.replace(/crc|usd|colones|dólares|dolares/ig, '').replace(/[₡$\s]/g, '');
+  var ci = cinfo(c);
+  s = s.replace(CODES_RE, '');
+  if (ci.sym) s = s.split(ci.sym).join('');
+  s = s.replace(/[₡$€₲\s]/g, '');
   if (s === '' || !/^[0-9.,]+$/.test(s) || !/\d/.test(s)) return {invalid:true};
   var intPart = s, frac = '';
   var m = s.match(/^(.*)[.,](\d+)$/);
@@ -248,7 +297,7 @@ function parseAmount(raw, c) {
   if (!/^\d+$/.test(intPart) || intPart.length > 11) return {invalid:true};
   var whole = parseInt(intPart, 10);
   var fr = frac ? parseInt((frac + '0').slice(0, 2), 10) : 0;
-  if (c === 'CRC') return {value: whole + (fr >= 50 ? 1 : 0)};
+  if (ci.dec === 0) return {value: whole + (fr >= 50 ? 1 : 0)};
   return {value: whole * 100 + fr};
 }
 
@@ -256,7 +305,7 @@ function readLabel(obj) {
   if (obj.na) return 'No aplica: cuenta como cero.';
   var p = parseAmount(obj.raw);
   if (p.empty) return '';
-  if (p.invalid) return 'No pudimos leer este monto. Escribe solo números, por ejemplo ' + (cur() === 'CRC' ? '25000' : '40.50') + '.';
+  if (p.invalid) return 'No pudimos leer este monto. Escribe solo números, por ejemplo ' + exRead() + '.';
   return 'Leímos: ' + fmt(p.value);
 }
 
@@ -367,7 +416,7 @@ function moneyField(key, o) {
   return '<div class="field">' +
     '<label class="lab" for="in_' + key + '">' + o.label + '</label>' +
     (o.ex ? '<span class="ex">' + o.ex + '</span>' : '') +
-    '<div class="money"><span class="sym">' + (cur() === 'CRC' ? '₡' : '$') + '</span>' +
+    '<div class="money"><span class="sym">' + esc(cinfo().sym) + '</span>' +
     '<input id="in_' + key + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>' +
     '<div class="read" id="rd_' + key + '" aria-live="polite"></div>' +
     ((o.noEst && !o.na) ? '' : '<div class="opts">' +
@@ -412,24 +461,27 @@ function viewWelcome(app) {
       '<p class="lead">Descubre cuánto dinero tienes disponible hasta tu próximo ingreso.</p>' +
       '<div class="quote">«Tener la tranquilidad de saber que cuentas con la claridad y la información necesarias para elegir cómo quieres vivir».</div>' +
       '<p><b>Tiempo estimado:</b> 20 a 30 minutos. No necesitas conocimientos de contabilidad; solo tu teléfono y los datos de tus cuentas.</p>' +
-      '<div class="notice">Tus montos se quedan en este teléfono: se usan solo para calcular y se borran al cerrar esta pestaña o al tocar «Borrar mis datos». Lo único que se envía son tus respuestas al cuestionario final, si decides enviarlas.</div>' +
+      '<div class="notice">Tus montos se quedan en este teléfono: se usan solo para calcular y se borran al cerrar esta pestaña o al tocar «Borrar mis datos». Lo único que sale de tu teléfono son tus respuestas al cuestionario final, si decides enviarlas, y tu contacto si al final decides dejarlo para que te avisemos del ebook.</div>' +
       '<h3>¿En qué moneda vas a trabajar?</h3>' +
-      '<div class="choice" role="radiogroup" aria-label="Moneda">' +
-        '<label><input type="radio" name="cur" value="CRC"><span class="box">Colones (₡)</span></label>' +
-        '<label><input type="radio" name="cur" value="USD"><span class="box">Dólares ($)</span></label>' +
-      '</div>' +
-      '<p class="muted">No se hace ninguna conversión: usa la moneda en la que manejas tu dinero.</p>' +
+      '<label class="sr" for="cur-sel">Moneda</label>' +
+      '<select class="sel" id="cur-sel"><option value="">Elige tu moneda…</option>' +
+        CUR_ORDER.map(function (k) { return '<option value="' + k + '">' + esc(CURRENCIES[k].label) + '</option>'; }).join('') + '</select>' +
+      '<div class="field" id="cur-other" style="display:none"><label class="lab" for="cur-sym">Símbolo o abreviatura de tu moneda</label>' +
+        '<span class="ex">Por ejemplo: R$, Bs, S/. Máximo 4 caracteres. Los montos se escribirán con dos decimales.</span>' +
+        '<input class="plain" id="cur-sym" type="text" maxlength="4" autocomplete="off"></div>' +
+      '<p class="muted" style="margin-top:10px">No se hace ninguna conversión: usa la moneda en la que manejas tu dinero. Si usas balboas (Panamá), elige dólares.</p>' +
       '<div class="btnrow"><button type="button" class="btn primary" id="btn-start" disabled>Comenzar mi ejercicio</button></div>' +
     '</div>';
-  var radios = app.querySelectorAll('input[name=cur]');
+  var sel = $('cur-sel'), other = $('cur-other'), symIn = $('cur-sym');
   var start = $('btn-start');
-  Array.prototype.forEach.call(radios, function (r) {
-    if (state.currency === r.value) r.checked = true;
-    r.addEventListener('change', function () { state.currency = r.value; start.disabled = false; save(); });
-  });
-  start.disabled = !state.currency;
+  function ready() { return !!state.currency && (state.currency !== 'OTRA' || String(state.curSym || '').trim() !== ''); }
+  function sync() { other.style.display = state.currency === 'OTRA' ? '' : 'none'; start.disabled = !ready(); }
+  sel.value = state.currency || ''; symIn.value = state.curSym || '';
+  sel.addEventListener('change', function () { state.currency = sel.value || null; sync(); save(); });
+  symIn.addEventListener('input', function () { state.curSym = symIn.value; sync(); save(); });
+  sync();
   start.addEventListener('click', function () {
-    if (!state.currency) return;
+    if (!ready()) return;
     if (!state.startedAt) state.startedAt = Date.now();
     go('pre');
   });
@@ -518,7 +570,7 @@ function viewP2(app) {
       '<li><b>Sí:</b> lo que todavía tienes que pagar o comprar desde hoy hasta esa fecha. Por ejemplo, un recibo que vence antes de tu próximo ingreso.</li>' +
       '<li><b>No:</b> lo que ya pagaste (aunque sea de este mismo mes) ni lo que vence después de esa fecha: eso pertenece al siguiente período.</li></ul>' +
       'Este ejercicio no es tu presupuesto del mes completo: compara solo lo pendiente con el dinero que tienes hoy.</div>' +
-    '<p>Si desconoces algún monto, usa una estimación y marca «Es un estimado». Por ejemplo, si calculas que gastarás aproximadamente ' + (cur() === 'CRC' ? '₡20.000' : '$40') + ' en alimentación, escribe ' + (cur() === 'CRC' ? '20000' : '40') + ' y marca el cuadro.</p>' +
+    '<p>Si desconoces algún monto, usa una estimación y marca «Es un estimado». Por ejemplo, si calculas que gastarás aproximadamente ' + fmtWhole(40) + ' en alimentación, escribe ' + exWhole(40) + ' y marca el cuadro.</p>' +
     '<p>Si una categoría no aplica, marca «No aplica». Un campo vacío significa que todavía no lo has revisado.</p>';
   GROUPS.forEach(function (g) {
     html += '<h3>' + g.title + '</h3>';
@@ -569,7 +621,7 @@ function viewP3(app) {
   });
   html += '<tr class="total"><td>Total que necesito reservar (B)</td><td class="n">' + fmt(r.B) + '</td></tr></table>';
   html += '<p class="muted">Este es el dinero que necesitas conservar para atender los compromisos identificados.</p>';
-  var ex = cur() === 'CRC' ? ['₡500.000', '₡350.000', '₡150.000'] : ['$500', '$350', '$150'];
+  var ex = [500, 350, 150].map(fmtWhole);
   html += '<div class="notice">En el siguiente paso haremos una sola resta: lo que tienes hoy menos lo que necesitas reservar. Ejemplo: si tienes ' + ex[0] + ' y necesitas reservar ' + ex[1] + ', te quedan ' + ex[2] + '.</div>';
   html += '<div class="btnrow"><button type="button" class="btn primary" id="btn-next"' + (r.pending.length ? ' disabled' : '') + '>Ver mi resultado</button>' +
     '<button type="button" class="btn secondary" id="btn-back">Volver a corregir</button></div></div>';
@@ -948,12 +1000,51 @@ function submitSurvey() {
     });
 }
 
+function waitConfigured() {
+  var w = CONFIG.wait;
+  if (!w || !w.formId || w.formId.indexOf('PEGAR') > -1) return false;
+  for (var k in w.entries) { if (!w.entries[k] || w.entries[k].indexOf('PEGAR') > -1) return false; }
+  return true;
+}
+function waitHtml() {
+  if (!waitConfigured()) return '';
+  return '<div class="card" id="wait-card"><h2>¿Y ahora qué?</h2>' +
+    '<p>Esta guía te dice cuánto tienes hoy. En el ebook <b>Finanzas imperfectas</b> te ayudo a planear tus próximas dos quincenas.</p>' +
+    '<p><b>¿Quieres que te avise cuando esté listo?</b> Es opcional.</p>' +
+    '<div class="field"><label class="lab" for="w_contact">Tu correo o WhatsApp</label><span class="ex">Si es WhatsApp, incluye el código de tu país.</span>' +
+      '<input class="plain" id="w_contact" type="text" autocomplete="off" inputmode="email"></div>' +
+    '<label class="chk"><input type="checkbox" id="w_ok"> <span>Acepto que me escriban solo para avisarme del ebook.</span></label>' +
+    '<p class="muted" style="margin-top:10px">Esto es aparte de tus respuestas: solo se guarda el contacto que escribas. No se envían tus montos ni tu resultado.</p>' +
+    '<div class="err" id="w_err" role="alert"></div>' +
+    '<div class="btnrow"><button type="button" class="btn primary" id="w_send">Avisarme del ebook</button></div></div>';
+}
+function bindWait() {
+  var btn = $('w_send'); if (!btn) return;
+  var sendingW = false;
+  btn.addEventListener('click', function () {
+    if (sendingW) return;
+    var c = $('w_contact').value.trim(), err = $('w_err'); err.textContent = '';
+    var digits = c.replace(/\D/g, '').length;
+    var okContact = (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) || (!/[a-z@]/i.test(c) && digits >= 8 && digits <= 15);
+    if (!okContact) { err.textContent = 'Escribe un correo válido o un número de WhatsApp con código de país.'; return; }
+    if (!$('w_ok').checked) { err.textContent = 'Marca la casilla para que podamos avisarte.'; return; }
+    sendingW = true; btn.disabled = true;
+    var E = CONFIG.wait.entries, p = new URLSearchParams();
+    p.append(E.contacto, c); p.append(E.acepto, 'Acepto');
+    fetch('https://docs.google.com/forms/d/e/' + encodeURIComponent(CONFIG.wait.formId) + '/formResponse', {method:'POST', mode:'no-cors', body:p, referrerPolicy:'no-referrer', credentials:'omit'})
+      .then(function () { $('wait-card').innerHTML = '<h2>Listo</h2><p>Te avisaremos cuando el ebook esté disponible. Gracias por confiar en este ejercicio.</p>'; })
+      .catch(function () { sendingW = false; btn.disabled = false; err.textContent = 'No pudimos guardarlo ahora. Inténtalo de nuevo en un momento.'; });
+  });
+}
+
 function viewThanks(app) {
   app.innerHTML = '<div class="card"><h2>Gracias</h2><p class="lead">Tus respuestas se enviaron.</p>' +
     '<p>Si tienes dudas de que llegaron, ' + (fallbackLink() ? fallbackLink() : 'puedes pedir el enlace del formulario a quien te compartió esta guía') + '.</p>' +
-    '<div class="notice">Tus montos nunca salieron de este teléfono. Cuando termines, toca «Borrar mis datos» para limpiar la pantalla.</div>' +
-    '<div class="btnrow"><button type="button" class="btn primary" id="btn-done">Borrar mis datos y volver al inicio</button></div></div>';
+    '<div class="notice">Tus montos nunca salieron de este teléfono. Cuando termines, toca «Borrar mis datos» para limpiar la pantalla.</div></div>' +
+    waitHtml() +
+    '<div class="card"><div class="btnrow" style="margin-top:0"><button type="button" class="btn primary" id="btn-done">Borrar mis datos y volver al inicio</button></div></div>';
   $('btn-done').addEventListener('click', clearAll);
+  bindWait();
 }
 
 function clearAll() {
