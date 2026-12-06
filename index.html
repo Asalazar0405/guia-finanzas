@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>¿Cuánto dinero tienes realmente? · Finanzas imperfectas</title>
+<style>
+:root{
+  --sage:#7f9f89; --sage-d:#486a54; --sage-l:#e6eee8; --cream:#f8f4ea; --paper:#fffdf8;
+  --ink:#2e3832; --muted:#5f6b63; --line:#d9d3c3; --warn:#a4532f; --warn-l:#f7e7dd; --ok:#3b7752;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:600px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--sage-d);font-size:16px}
+.brand svg{width:22px;height:22px;flex:none}
+#btn-clear{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer;min-height:40px}
+#progress{max-width:600px;margin:0 auto;padding:0 16px 8px}
+#progress .lbl{font-size:14px;color:var(--muted);margin-bottom:6px}
+#progress .track{height:8px;border-radius:4px;background:#e9e4d6;overflow:hidden}
+#progress .fill{height:100%;background:var(--sage);border-radius:4px;transition:width .25s}
+main{max-width:600px;margin:0 auto;padding:8px 16px 24px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(60,70,60,.05)}
+h1{font-size:26px;line-height:1.25;margin:4px 0 12px;color:var(--ink)}
+h2{font-size:21px;line-height:1.3;margin:0 0 10px;color:var(--ink)}
+h3{font-size:17px;margin:18px 0 6px;color:var(--sage-d)}
+p{margin:0 0 12px}
+.lead{font-size:19px}
+.muted{color:var(--muted);font-size:15px}
+.quote{border-left:4px solid var(--sage);padding:4px 0 4px 14px;color:var(--sage-d);font-style:italic;margin:16px 0}
+.pill{display:inline-block;background:var(--sage-l);color:var(--sage-d);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;margin-bottom:10px}
+.notice{background:var(--sage-l);border-radius:12px;padding:12px 14px;font-size:15px;margin:14px 0}
+.notice.warn{background:var(--warn-l);color:#5b2d18}
+ul.rules{margin:6px 0 12px;padding-left:20px}
+ul.rules li{margin-bottom:4px}
+.field{margin:16px 0}
+.field>label.lab{display:block;font-weight:600;margin-bottom:2px}
+.field .ex{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.money{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.money:focus-within{border-color:var(--sage-d);box-shadow:0 0 0 3px rgba(127,159,137,.3)}
+.money .sym{padding-left:14px;color:var(--muted);font-size:18px}
+.money input{border:0;background:transparent;flex:1;min-width:0;height:50px;font-size:18px;padding:0 14px 0 6px;outline:none;color:var(--ink)}
+.money input:disabled{color:#9aa39d}
+.read{min-height:22px;font-size:14px;color:var(--ok);margin-top:4px}
+.read.bad{color:var(--warn)}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted);min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--sage-d)}
+input[type=date],textarea,input.plain{width:100%;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:18px;padding:12px 14px;color:var(--ink)}
+input[type=date],input.plain{height:52px}
+textarea{min-height:96px;resize:vertical;font-size:17px}
+input[type=date]:focus,textarea:focus,input.plain:focus{outline:none;border-color:var(--sage-d);box-shadow:0 0 0 3px rgba(127,159,137,.3)}
+.btnrow{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.btn{min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:600;padding:0 20px;width:100%;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--sage-d);color:#fff}
+.btn.primary:disabled{background:#b9c4bc;cursor:not-allowed}
+.btn.secondary{background:transparent;color:var(--sage-d);border:1.5px solid var(--sage-d)}
+.btn.link{background:none;color:var(--muted);min-height:44px;font-weight:500;text-decoration:underline}
+.err{color:var(--warn);font-size:15px;margin-top:8px}
+.choice{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.choice label{flex:1;min-width:140px}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice span.box{display:block;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:16px 10px;font-weight:600;background:#fff;cursor:pointer;min-height:56px}
+.choice input:checked+span.box{border-color:var(--sage-d);background:var(--sage-l);color:var(--sage-d)}
+.choice input:focus-visible+span.box{box-shadow:0 0 0 3px rgba(127,159,137,.4)}
+.scale{display:flex;gap:8px;margin:6px 0}
+.scale label{flex:1}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale span{display:block;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:12px 0;background:#fff;font-weight:600;cursor:pointer}
+.scale input:checked+span{border-color:var(--sage-d);background:var(--sage-l);color:var(--sage-d)}
+.scale input:focus-visible+span{box-shadow:0 0 0 3px rgba(127,159,137,.4)}
+.scalelbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.q{margin:22px 0}
+.q>.qt{font-weight:600;display:block;margin-bottom:6px}
+.hint{display:block;font-size:14px;color:var(--muted);margin:-2px 0 8px}
+.opts .chk span b{color:var(--ink)}
+.horizon{background:var(--sage-l);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--sage-d);margin-bottom:12px}
+.horizon.sticky{position:sticky;top:0;z-index:5;border:1px solid #cfdcd2}
+table.tot{width:100%;border-collapse:collapse;margin:8px 0}
+table.tot td{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.tot td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.tot tr.total td{font-weight:700;border-bottom:0;font-size:18px}
+details{margin:2px 0 6px}
+details summary{cursor:pointer;color:var(--sage-d);font-size:14px;min-height:32px}
+details ul{margin:4px 0 8px;padding-left:18px;font-size:15px;color:var(--muted)}
+.calc{text-align:center;margin:10px 0}
+.calc .op{font-size:20px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.calc .res{font-size:36px;font-weight:800;color:var(--sage-d);line-height:1.2;margin-top:6px;font-variant-numeric:tabular-nums}
+.calc .res.neg{color:var(--warn)}
+.calc .lab{font-size:14px;color:var(--muted)}
+.bar{display:flex;height:24px;border-radius:12px;overflow:hidden;background:#e9e4d6;margin:12px 0 6px}
+.bar .seg-r{background:#b8c9bc}
+.bar .seg-d{background:var(--sage-d)}
+.bar .seg-c{background:var(--sage)}
+.barlg{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.gap{background:var(--warn-l);border:1px solid #e6c3ae;color:#5b2d18;border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.cmp div{background:var(--sage-l);border-radius:12px;padding:12px;text-align:center}
+.cmp b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
+.cmp small{color:var(--muted)}
+.fixed-line{background:#f1ede1;border-radius:12px;padding:10px 14px;font-size:15px;margin:10px 0}
+.pend{list-style:none;padding:0;margin:8px 0}
+.pend li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pend button{background:none;border:1px solid var(--sage-d);color:var(--sage-d);border-radius:10px;min-height:40px;padding:0 12px;font-size:14px;cursor:pointer}
+footer{max-width:600px;margin:0 auto;padding:0 16px 32px;font-size:13px;color:var(--muted)}
+.sr{position:absolute;left:-9999px}
+h1:focus,h2:focus{outline:none}
+noscript{display:block;padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#486a54" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C10 4 4 9 4 16c0 1.4.3 2.6.8 3.6"/><path d="M20 4c0 9-5 14-13 14"/><path d="M4.8 19.6C7 14 11 10.5 16 8"/></svg>
+    Finanzas imperfectas
+  </div>
+  <button id="btn-clear" type="button">Borrar mis datos</button>
+</header>
+<div id="progress" aria-live="polite"></div>
+<noscript>Esta guía necesita JavaScript para calcular tu resultado en tu propio dispositivo.</noscript>
+<main id="app"></main>
+<footer>
+  Ejercicio educativo basado en experiencia personal. No constituye asesoría financiera, tributaria ni de inversión.
+</footer>
+
+<script>
+(function () {
+'use strict';
+
+/* ===========================================================
+   CONFIGURACIÓN DEL CUESTIONARIO (pegar aquí los datos que
+   imprime crear_formulario_guia.gs al ejecutarse)
+   =========================================================== */
+var CONFIG = {
+  formId: '1FAIpQLScOGNEgdTPNThT-Ui1e9tmVgChhBXRj-XB_1-GdLvYL4wqnVg',          // el ID que va en /forms/d/e/<ID>/formResponse
+  publicUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScOGNEgdTPNThT-Ui1e9tmVgChhBXRj-XB_1-GdLvYL4wqnVg/viewform', // enlace normal (viewform) de respaldo
+  entries: {
+    minutos:     'entry.1610653154',
+    sinAyuda:    'entry.113325035',
+    claridad:    'entry.2059268371',
+    pasos:       'entry.1514087089',
+    significado: 'entry.506983153',
+    comprobar:   'entry.1220645600',
+    decision:    'entry.242817338',
+    utilidad:    'entry.722411574',
+    mejorar:     'entry.241492146'
+  }
+};
+
+var KEY = 'fi_guia_v11';
+var STEPS = ['welcome','pre','p1','p2','p3','p4','p5','p6','survey','thanks'];
+
+var GROUPS = [
+  { id:'facturas', title:'Facturas y pagos pendientes', items:[
+    {id:'vivienda',  label:'Vivienda', ex:'alquiler o hipoteca'},
+    {id:'servicios', label:'Servicios básicos', ex:'recibos de electricidad y agua'},
+    {id:'internet',  label:'Internet y teléfono', ex:'factura del proveedor o recarga'},
+    {id:'prestamos', label:'Préstamos', ex:'cuota de un crédito personal'},
+    {id:'apoyo',     label:'Apoyo familiar', ex:'aporte económico al hogar'},
+    {id:'educacion', label:'Educación', ex:'mensualidad o materiales de estudio'},
+    {id:'otrospagos',label:'Otros pagos pendientes', ex:'cualquier pago que no encaje arriba'}
+  ]},
+  { id:'tarjetas', title:'Tarjetas de crédito', items:[
+    {id:'tarjextra', label:'Compras con tarjeta que aún no están en ese pago', ex:'compras hechas después del corte'}
+  ]},
+  { id:'gastos', title:'Gastos necesarios hasta tu próximo ingreso', items:[
+    {id:'alimentacion', label:'Alimentación', ex:'supermercado o comidas del trabajo'},
+    {id:'transporte',   label:'Transporte', ex:'combustible, autobús o taxi'},
+    {id:'salud',        label:'Salud', ex:'medicamentos o consultas previstas'},
+    {id:'hogar',        label:'Hogar', ex:'productos de limpieza o higiene'},
+    {id:'otrosgastos',  label:'Otros gastos previstos', ex:'algo que sepas que vas a necesitar'}
+  ]}
+];
+
+var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+/* ---------- estado y persistencia temporal (solo esta pestaña) ---------- */
+function defaultState() {
+  return {
+    step:'welcome', currency:null, startedAt:null, minutes:null,
+    guess:{raw:'', skipped:false},
+    a:{raw:'', est:false},
+    date:'', noCard:false, cardPay:{raw:'', est:false},
+    items:{}, reflect:{more:'', decision:''},
+    survey:{min:'', sinAyuda:'', claridad:'', pasos:[], significado:'', comprobar:'', decision:'', utilidad:'', mejorar:''},
+    digitsAck:false
+  };
+}
+function storageGet() { try { var s = sessionStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function storageSet(v) { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+function storageClear() { try { sessionStorage.removeItem(KEY); } catch (e) {} }
+
+var state = defaultState();
+(function restore() {
+  var s = storageGet();
+  if (s && typeof s === 'object' && STEPS.indexOf(s.step) > -1) {
+    var d = defaultState();
+    for (var k in d) { if (s[k] !== undefined) d[k] = s[k]; }
+    state = d;
+    if (!state.currency && state.step !== 'welcome') state.step = 'welcome';
+    if (state.step === 'thanks') state.step = 'welcome';
+  }
+})();
+function save() {
+  if (state.step === 'welcome' && !state.currency) return;
+  storageSet(state);
+}
+
+/* ---------- utilidades ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function cur() { return state.currency; }
+function group(str, sep) { return str.replace(/\B(?=(\d{3})+(?!\d))/g, sep); }
+
+/* Los montos se guardan en unidades menores: colones enteros (CRC) o centavos (USD). */
+function fmt(v, c) {
+  c = c || cur();
+  var neg = v < 0; v = Math.abs(v);
+  var s;
+  if (c === 'CRC') { s = '₡' + group(String(Math.round(v)), '.'); }
+  else { var cents = v % 100, whole = (v - cents) / 100; s = '$' + group(String(whole), ',') + '.' + (cents < 10 ? '0' : '') + cents; }
+  return (neg ? '−' : '') + s;
+}
+
+function parseAmount(raw, c) {
+  c = c || cur();
+  if (raw === null || raw === undefined) return {empty:true};
+  var s = String(raw).trim();
+  if (s === '') return {empty:true};
+  s = s.replace(/crc|usd|colones|dólares|dolares/ig, '').replace(/[₡$\s]/g, '');
+  if (s === '' || !/^[0-9.,]+$/.test(s) || !/\d/.test(s)) return {invalid:true};
+  var intPart = s, frac = '';
+  var m = s.match(/^(.*)[.,](\d+)$/);
+  if (m) {
+    var n = m[2].length;
+    if (n === 1 || n === 2) { intPart = m[1]; frac = m[2]; }
+    else if (n === 3) { intPart = s; }
+    else { return {invalid:true}; }
+  }
+  intPart = intPart.replace(/[.,]/g, '');
+  if (intPart === '') intPart = '0';
+  if (!/^\d+$/.test(intPart) || intPart.length > 11) return {invalid:true};
+  var whole = parseInt(intPart, 10);
+  var fr = frac ? parseInt((frac + '0').slice(0, 2), 10) : 0;
+  if (c === 'CRC') return {value: whole + (fr >= 50 ? 1 : 0)};
+  return {value: whole * 100 + fr};
+}
+
+function readLabel(obj) {
+  if (obj.na) return 'No aplica: cuenta como cero.';
+  var p = parseAmount(obj.raw);
+  if (p.empty) return '';
+  if (p.invalid) return 'No pudimos leer este monto. Escribe solo números, por ejemplo ' + (cur() === 'CRC' ? '25000' : '40.50') + '.';
+  return 'Leímos: ' + fmt(p.value);
+}
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function isoToday() { var n = new Date(); return n.getFullYear() + '-' + pad2(n.getMonth() + 1) + '-' + pad2(n.getDate()); }
+function today0() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function parseDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return null;
+  var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  if (d.getFullYear() !== +p[0] || d.getMonth() !== +p[1] - 1 || d.getDate() !== +p[2]) return null;
+  return d;
+}
+function dateShort() { var d = parseDate(state.date); return d ? d.getDate() + ' de ' + MONTHS[d.getMonth()] : 'tu próximo ingreso'; }
+function daysUntil(d) { return Math.round((d - today0()) / 86400000); }
+function horizonText() {
+  var d = parseDate(state.date); if (!d) return '';
+  var n = daysUntil(d);
+  var t = 'Hasta el ' + d.getDate() + ' de ' + MONTHS[d.getMonth()] + (d.getFullYear() !== today0().getFullYear() ? ' de ' + d.getFullYear() : '');
+  if (n === 0) return t + ' — hoy';
+  return t + ' — ' + n + (n === 1 ? ' día' : ' días');
+}
+
+function item(id) { if (!state.items[id]) state.items[id] = {raw:'', est:false, na:false}; return state.items[id]; }
+
+function infoOf(o) {
+  if (o && o.na) return {status:'done', value:0, est:false};
+  var p = parseAmount(o ? o.raw : '');
+  if (p.empty || p.invalid) return {status:'pending'};
+  return {status:'done', value:p.value, est:!!(o && o.est)};
+}
+
+/* ---------- cálculo ---------- */
+function compute() {
+  var pend = [], est = 0;
+  var res = {A:null, B:0, groups:[], pending:pend, est:0, disp:null};
+  var a = parseAmount(state.a.raw);
+  if (a.empty || a.invalid) pend.push({label:'Dinero que tienes hoy', step:'p1', id:'A'});
+  else { res.A = a.value; if (state.a.est) est++; }
+
+  GROUPS.forEach(function (g) {
+    var rows = [], sum = 0;
+    if (g.id === 'tarjetas') {
+      if (state.noCard) {
+        rows.push({label:'No usas tarjeta de crédito', value:0, est:false});
+      } else {
+        var cp = parseAmount(state.cardPay.raw);
+        if (cp.empty || cp.invalid) pend.push({label:'Próximo pago de tarjeta', step:'p1', id:'cardpay'});
+        else { rows.push({label:'Próximo pago de tarjeta', value:cp.value, est:!!state.cardPay.est}); sum += cp.value; if (state.cardPay.est) est++; }
+        g.items.forEach(function (it) {
+          var i = infoOf(item(it.id));
+          if (i.status === 'pending') pend.push({label:it.label, step:'p2', id:it.id});
+          else { rows.push({label:it.label, value:i.value, est:i.est}); sum += i.value; if (i.est) est++; }
+        });
+      }
+    } else {
+      g.items.forEach(function (it) {
+        var i = infoOf(item(it.id));
+        if (i.status === 'pending') pend.push({label:it.label, step:'p2', id:it.id});
+        else { rows.push({label:it.label, value:i.value, est:i.est}); sum += i.value; if (i.est) est++; }
+      });
+    }
+    res.groups.push({id:g.id, title:g.title, sum:sum, rows:rows});
+    res.B += sum;
+  });
+  res.est = est;
+  if (!pend.length && res.A !== null) res.disp = res.A - res.B;
+  return res;
+}
+
+/* ---------- navegación ---------- */
+function go(step, focusId) {
+  state.step = step;
+  if (step === 'p6' && state.startedAt) {
+    state.minutes = Math.max(1, Math.round((Date.now() - state.startedAt) / 60000));
+  }
+  save();
+  render();
+  window.scrollTo(0, 0);
+  if (focusId) {
+    var el = $('in_' + focusId);
+    if (el) { el.scrollIntoView({block:'center'}); try { el.focus(); } catch (e) {} }
+  }
+}
+
+function renderProgress() {
+  var s = state.step, el = $('progress');
+  var n = {p1:1, p2:2, p3:3, p4:4, p5:5, p6:6}[s];
+  var label = '', pct = 0;
+  if (s === 'welcome') { el.innerHTML = ''; return; }
+  if (s === 'pre') { label = 'Antes de comenzar'; pct = 4; }
+  else if (n) { label = 'Paso ' + n + ' de 6'; pct = Math.round(n / 6 * 100); }
+  else if (s === 'survey') { label = 'Cuestionario final'; pct = 100; }
+  else if (s === 'thanks') { label = 'Listo'; pct = 100; }
+  el.innerHTML = '<div class="lbl">' + esc(label) + '</div><div class="track"><div class="fill" style="width:' + pct + '%"></div></div>';
+}
+
+function render() {
+  renderProgress();
+  var app = $('app');
+  app.innerHTML = '';
+  var fn = {welcome:viewWelcome, pre:viewPre, p1:viewP1, p2:viewP2, p3:viewP3, p4:viewP4, p5:viewP5, p6:viewP6, survey:viewSurvey, thanks:viewThanks}[state.step];
+  fn(app);
+  var h = app.querySelector('h1,h2');
+  if (h) { h.setAttribute('tabindex', '-1'); }
+}
+
+function moneyField(key, o) {
+  return '<div class="field">' +
+    '<label class="lab" for="in_' + key + '">' + o.label + '</label>' +
+    (o.ex ? '<span class="ex">' + o.ex + '</span>' : '') +
+    '<div class="money"><span class="sym">' + (cur() === 'CRC' ? '₡' : '$') + '</span>' +
+    '<input id="in_' + key + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>' +
+    '<div class="read" id="rd_' + key + '" aria-live="polite"></div>' +
+    ((o.noEst && !o.na) ? '' : '<div class="opts">' +
+      (o.noEst ? '' : '<label class="chk"><input type="checkbox" id="est_' + key + '"> Es un estimado</label>') +
+      (o.na ? '<label class="chk"><input type="checkbox" id="na_' + key + '"> No aplica</label>' : '') +
+    '</div>') + '</div>';
+}
+function bindMoney(key, obj) {
+  var inp = $('in_' + key), rd = $('rd_' + key), est = $('est_' + key), na = $('na_' + key);
+  function upd() {
+    var t = readLabel(obj);
+    rd.textContent = t;
+    rd.className = 'read' + (t.indexOf('No pudimos') === 0 ? ' bad' : '');
+  }
+  inp.value = obj.raw || '';
+  if (est) est.checked = !!obj.est;
+  if (na) { na.checked = !!obj.na; inp.disabled = !!obj.na; if (est) est.disabled = !!obj.na; }
+  inp.addEventListener('input', function () { obj.raw = inp.value; upd(); save(); });
+  if (est) est.addEventListener('change', function () { obj.est = est.checked; save(); });
+  if (na) na.addEventListener('change', function () {
+    obj.na = na.checked;
+    if (obj.na) { obj.raw = ''; inp.value = ''; obj.est = false; if (est) est.checked = false; }
+    inp.disabled = obj.na; if (est) est.disabled = obj.na;
+    upd(); save();
+  });
+  upd();
+}
+
+function btnRow(back, next, nextLabel) {
+  return '<div class="btnrow">' +
+    '<button type="button" class="btn primary" id="btn-next">' + nextLabel + '</button>' +
+    (back ? '<button type="button" class="btn secondary" id="btn-back">Atrás</button>' : '') +
+    '</div>';
+}
+
+/* ---------- vistas ---------- */
+function viewWelcome(app) {
+  app.innerHTML =
+    '<div class="card">' +
+      '<span class="pill">Guía gratuita</span>' +
+      '<h1>¿Cuánto dinero tienes realmente?</h1>' +
+      '<p class="lead">Descubre cuánto dinero tienes disponible hasta tu próximo ingreso.</p>' +
+      '<div class="quote">«Tener la tranquilidad de saber que cuentas con la claridad y la información necesarias para elegir cómo quieres vivir».</div>' +
+      '<p><b>Tiempo estimado:</b> 20 a 30 minutos. No necesitas conocimientos de contabilidad; solo tu teléfono y los datos de tus cuentas.</p>' +
+      '<div class="notice">Tus montos se quedan en este teléfono: se usan solo para calcular y se borran al cerrar esta pestaña o al tocar «Borrar mis datos». Lo único que se envía son tus respuestas al cuestionario final, si decides enviarlas.</div>' +
+      '<h3>¿En qué moneda vas a trabajar?</h3>' +
+      '<div class="choice" role="radiogroup" aria-label="Moneda">' +
+        '<label><input type="radio" name="cur" value="CRC"><span class="box">Colones (₡)</span></label>' +
+        '<label><input type="radio" name="cur" value="USD"><span class="box">Dólares ($)</span></label>' +
+      '</div>' +
+      '<p class="muted">No se hace ninguna conversión: usa la moneda en la que manejas tu dinero.</p>' +
+      '<div class="btnrow"><button type="button" class="btn primary" id="btn-start" disabled>Comenzar mi ejercicio</button></div>' +
+    '</div>';
+  var radios = app.querySelectorAll('input[name=cur]');
+  var start = $('btn-start');
+  Array.prototype.forEach.call(radios, function (r) {
+    if (state.currency === r.value) r.checked = true;
+    r.addEventListener('change', function () { state.currency = r.value; start.disabled = false; save(); });
+  });
+  start.disabled = !state.currency;
+  start.addEventListener('click', function () {
+    if (!state.currency) return;
+    if (!state.startedAt) state.startedAt = Date.now();
+    go('pre');
+  });
+}
+
+function viewPre(app) {
+  app.innerHTML =
+    '<div class="card">' +
+      '<h2>Antes de comenzar</h2>' +
+      '<p>Sin realizar ningún cálculo, responde:</p>' +
+      '<p><b>¿Cuánto crees que tienes disponible para gastar hasta tu próximo ingreso?</b></p>' +
+      moneyField('guess', {label:'Tu respuesta', ex:'', noEst:true}) +
+      '<p class="muted">Conserva esta respuesta. Volveremos a ella al finalizar.</p>' +
+      '<div class="err" id="err" role="alert"></div>' +
+      btnRow(false, true, 'Continuar') +
+      '<div class="btnrow" style="margin-top:0"><button type="button" class="btn link" id="btn-skip">Prefiero no responder</button></div>' +
+    '</div>';
+  bindMoney('guess', state.guess);
+  $('btn-next').addEventListener('click', function () {
+    var p = parseAmount(state.guess.raw);
+    if (p.empty || p.invalid) { $('err').textContent = 'Escribe un monto para continuar, aunque sea una idea aproximada. Si no quieres, toca «Prefiero no responder».'; return; }
+    state.guess.skipped = false; go('p1');
+  });
+  $('btn-skip').addEventListener('click', function () { state.guess.skipped = true; state.guess.raw = ''; go('p1'); });
+}
+
+function viewP1(app) {
+  app.innerHTML =
+    '<div class="card">' +
+      '<h2>Paso 1. Conoce tu punto de partida</h2>' +
+      '<p>Reúne esta información. Puedes salir a tu aplicación bancaria y volver: lo que escribiste se conserva mientras no cierres esta pestaña.</p>' +
+      moneyField('A', {label:'Dinero que tienes hoy', ex:'Dónde encontrarlo: aplicación bancaria y efectivo disponible.'}) +
+      '<ul class="rules">' +
+        '<li>Suma el saldo disponible de tus cuentas y el efectivo que tienes.</li>' +
+        '<li>Excluye los ahorros que no piensas utilizar.</li>' +
+        '<li>Excluye el dinero que pertenece a otra persona.</li>' +
+        '<li>No incluyas ingresos que todavía no has recibido.</li>' +
+      '</ul>' +
+      '<div class="field"><label class="lab" for="in_date">Fecha de tu próximo ingreso</label>' +
+        '<span class="ex">Dónde encontrarla: calendario de pagos o fecha habitual de salario.</span>' +
+        '<input type="date" id="in_date" min="' + isoToday() + '"><div class="read bad" id="datewarn" aria-live="polite"></div></div>' +
+      '<div class="notice">Elige la fecha de tu <b>próximo</b> ingreso, no la del siguiente. Ese día marca el final del período que vas a revisar. El monto de ese ingreso no se suma a lo que tienes hoy, por eso no lo pedimos.</div>' +
+      '<div class="field"><span class="lab" style="display:block;font-weight:600">Próximo pago de tarjeta</span>' +
+        '<span class="ex">Dónde encontrarlo: aplicación bancaria o estado de cuenta. Es el monto que pagarás en tu próximo vencimiento. Recuerda que la fecha de corte no es la fecha de pago.</span>' +
+        '<label class="chk"><input type="checkbox" id="nocard"> No uso tarjeta de crédito</label>' +
+        '<div id="cardbox">' + moneyField('cardpay', {label:'Monto del próximo pago', ex:''}) + '</div>' +
+      '</div>' +
+      '<div class="err" id="err" role="alert"></div>' +
+      btnRow(true, true, 'Continuar') +
+    '</div>';
+  bindMoney('A', state.a);
+  bindMoney('cardpay', state.cardPay);
+  var date = $('in_date'); date.value = state.date || '';
+  function dateWarn() {
+    var d = parseDate(date.value), w = $('datewarn');
+    if (d && daysUntil(d) > 35) w.textContent = 'Esa fecha está a ' + daysUntil(d) + ' días. ¿Es realmente tu próximo ingreso? Si es el siguiente, elige el primero que vas a recibir.';
+    else w.textContent = '';
+  }
+  date.addEventListener('input', function () { state.date = date.value; dateWarn(); save(); });
+  date.addEventListener('change', function () { state.date = date.value; dateWarn(); save(); });
+  dateWarn();
+  var nc = $('nocard'), box = $('cardbox');
+  nc.checked = !!state.noCard; box.style.display = state.noCard ? 'none' : '';
+  nc.addEventListener('change', function () { state.noCard = nc.checked; box.style.display = nc.checked ? 'none' : ''; save(); });
+  $('btn-back').addEventListener('click', function () { go('pre'); });
+  $('btn-next').addEventListener('click', function () {
+    var err = $('err'); err.textContent = '';
+    var a = parseAmount(state.a.raw);
+    if (a.empty || a.invalid) { err.textContent = 'Escribe cuánto dinero tienes hoy (si no tienes, escribe 0).'; $('in_A').focus(); return; }
+    var d = parseDate(state.date);
+    if (!d) { err.textContent = 'Elige la fecha de tu próximo ingreso.'; date.focus(); return; }
+    if (daysUntil(d) < 0) { err.textContent = 'Esa fecha ya pasó. Elige la fecha de tu próximo ingreso.'; date.focus(); return; }
+    if (!state.noCard) {
+      var c = parseAmount(state.cardPay.raw);
+      if (c.empty || c.invalid) { err.textContent = 'Escribe el monto de tu próximo pago de tarjeta, o marca «No uso tarjeta de crédito».'; $('in_cardpay').focus(); return; }
+    }
+    go('p2');
+  });
+}
+
+function viewP2(app) {
+  var html = '<div class="card"><h2>Paso 2. Recuerda tus compromisos</h2>' +
+    '<div class="horizon sticky">Solo lo pendiente ' + esc(horizonText().replace('Hasta', 'hasta')) + '</div>' +
+    '<p>Piensa en todo lo que necesitas pagar o reservar desde hoy hasta la fecha de tu próximo ingreso.</p>' +
+    '<div class="notice"><b>Qué sí y qué no entra aquí</b><ul class="rules">' +
+      '<li><b>Sí:</b> lo que todavía tienes que pagar o comprar desde hoy hasta esa fecha. Por ejemplo, un recibo que vence antes de tu próximo ingreso.</li>' +
+      '<li><b>No:</b> lo que ya pagaste (aunque sea de este mismo mes) ni lo que vence después de esa fecha: eso pertenece al siguiente período.</li></ul>' +
+      'Este ejercicio no es tu presupuesto del mes completo: compara solo lo pendiente con el dinero que tienes hoy.</div>' +
+    '<p>Si desconoces algún monto, usa una estimación y marca «Es un estimado». Por ejemplo, si calculas que gastarás aproximadamente ' + (cur() === 'CRC' ? '₡20.000' : '$40') + ' en alimentación, escribe ' + (cur() === 'CRC' ? '20000' : '40') + ' y marca el cuadro.</p>' +
+    '<p>Si una categoría no aplica, marca «No aplica». Un campo vacío significa que todavía no lo has revisado.</p>';
+  GROUPS.forEach(function (g) {
+    html += '<h3>' + g.title + '</h3>';
+    if (g.id === 'tarjetas') {
+      if (state.noCard) {
+        html += '<div class="fixed-line">Indicaste que no usas tarjeta de crédito: este grupo vale cero.</div>';
+      } else {
+        var cp = parseAmount(state.cardPay.raw);
+        html += '<div class="fixed-line">El próximo pago que anotaste en el Paso 1 ya está incluido: <b>' + (cp.value !== undefined ? fmt(cp.value) : '—') + '</b>. ' +
+          '<a href="#" id="lnk-card">Cambiarlo</a></div>' +
+          '<p>Si tienes compras adicionales que todavía no están incluidas en ese monto, súmalas para reservar también ese dinero. Cada compra debe contabilizarse una sola vez.</p>' +
+          '<p class="muted">Recuerda que la fecha de corte no es la fecha de pago. Consulta cuánto debes pagar y cuándo vence.</p>';
+        g.items.forEach(function (it) { html += moneyField(it.id, {label:it.label, ex:it.ex, na:true}); });
+      }
+    } else {
+      g.items.forEach(function (it) { html += moneyField(it.id, {label:it.label, ex:it.ex, na:true}); });
+    }
+  });
+  html += '<p class="muted">No incluyas gastos que ya pagaste ni repitas aquellos registrados en otra categoría.</p>' +
+    btnRow(true, true, 'Continuar') + '</div>';
+  app.innerHTML = html;
+  GROUPS.forEach(function (g) {
+    if (g.id === 'tarjetas' && state.noCard) return;
+    g.items.forEach(function (it) { bindMoney(it.id, item(it.id)); });
+  });
+  var lc = $('lnk-card'); if (lc) lc.addEventListener('click', function (e) { e.preventDefault(); go('p1', 'cardpay'); });
+  $('btn-back').addEventListener('click', function () { go('p1'); });
+  $('btn-next').addEventListener('click', function () { go('p3'); });
+}
+
+function viewP3(app) {
+  var r = compute();
+  var html = '<div class="card"><h2>Paso 3. Suma tus compromisos</h2>' +
+    '<div class="horizon">' + esc(horizonText()) + '</div>';
+  if (r.pending.length) {
+    html += '<div class="notice warn"><b>Resultado incompleto.</b> Todavía faltan ' + r.pending.length + (r.pending.length === 1 ? ' dato' : ' datos') + ' por completar:</div><ul class="pend">';
+    r.pending.forEach(function (p, i) {
+      html += '<li><span>' + esc(p.label) + '</span><button type="button" data-i="' + i + '">Completar</button></li>';
+    });
+    html += '</ul>';
+  }
+  html += '<table class="tot">';
+  r.groups.forEach(function (g) {
+    var det = '<details><summary>Ver detalle</summary><ul>';
+    g.rows.forEach(function (row) { det += '<li>' + esc(row.label) + ': ' + fmt(row.value) + (row.est ? '*' : '') + '</li>'; });
+    det += '</ul></details>';
+    html += '<tr><td>' + esc(g.title) + det + '</td><td class="n">' + fmt(g.sum) + '</td></tr>';
+  });
+  html += '<tr class="total"><td>Total que necesito reservar (B)</td><td class="n">' + fmt(r.B) + '</td></tr></table>';
+  html += '<p class="muted">Este es el dinero que necesitas conservar para atender los compromisos identificados.</p>';
+  var ex = cur() === 'CRC' ? ['₡500.000', '₡350.000', '₡150.000'] : ['$500', '$350', '$150'];
+  html += '<div class="notice">En el siguiente paso haremos una sola resta: lo que tienes hoy menos lo que necesitas reservar. Ejemplo: si tienes ' + ex[0] + ' y necesitas reservar ' + ex[1] + ', te quedan ' + ex[2] + '.</div>';
+  html += '<div class="btnrow"><button type="button" class="btn primary" id="btn-next"' + (r.pending.length ? ' disabled' : '') + '>Ver mi resultado</button>' +
+    '<button type="button" class="btn secondary" id="btn-back">Volver a corregir</button></div></div>';
+  app.innerHTML = html;
+  $('btn-back').addEventListener('click', function () { go('p2'); });
+  $('btn-next').addEventListener('click', function () { if (!compute().pending.length) go('p4'); });
+  Array.prototype.forEach.call(app.querySelectorAll('.pend button'), function (b) {
+    b.addEventListener('click', function () { var p = r.pending[+b.getAttribute('data-i')]; go(p.step, p.id); });
+  });
+}
+
+function viewP4(app) {
+  var r = compute();
+  if (r.pending.length || r.disp === null) {
+    app.innerHTML = '<div class="card"><h2>Resultado incompleto</h2><p>Todavía faltan datos por completar. Vuelve al Paso 3 para verlos.</p>' +
+      '<div class="btnrow"><button type="button" class="btn primary" id="btn-next">Ir al Paso 3</button></div></div>';
+    $('btn-next').addEventListener('click', function () { go('p3'); });
+    return;
+  }
+  var neg = r.disp < 0;
+  var html = '<div class="card"><h2>Paso 4. Tu dinero disponible hasta tu próximo ingreso</h2>' +
+    '<div class="horizon">' + esc(horizonText()) + '</div>' +
+    '<div class="calc">' +
+      '<div class="lab">Dinero actual (A) − Total que necesito reservar (B)</div>' +
+      '<div class="op">' + fmt(r.A) + ' − ' + fmt(r.B) + '</div>' +
+      '<div class="res' + (neg ? ' neg' : '') + '" id="result">' + fmt(r.disp) + '</div>' +
+      '<div class="lab">' + (neg ? 'Dinero disponible (faltante)' : 'Dinero disponible') + '</div>' +
+    '</div>';
+  if (!neg) {
+    if (r.A > 0) {
+      var rp = Math.round(r.B / r.A * 100); if (rp > 100) rp = 100; var dp = 100 - rp;
+      html += '<div class="bar" aria-hidden="true"><div class="seg-r" style="width:' + rp + '%"></div><div class="seg-d" style="width:' + dp + '%"></div></div>' +
+        '<div class="barlg"><span>Reservado: ' + fmt(r.B) + '</span><span>Disponible: ' + fmt(r.disp) + '</span></div>';
+    }
+  } else {
+    var cp = r.B > 0 ? Math.max(0, Math.min(100, Math.floor(r.A / r.B * 100))) : 0;
+    html += '<div class="bar" aria-hidden="true"><div class="seg-c" style="width:' + cp + '%"></div></div>' +
+      '<div class="barlg"><span>Tu dinero actual cubre: ' + fmt(r.A) + '</span><span>Compromisos: ' + fmt(r.B) + '</span></div>' +
+      '<div class="gap">Faltante: ' + fmt(-r.disp) + '</div>';
+  }
+  if (r.est > 0) {
+    html += '<div class="notice"><b>Resultado aproximado:</b> incluye ' + r.est + (r.est === 1 ? ' monto estimado' : ' montos estimados') + ' (marcados con *). Actualízalo cuando conozcas las cifras reales.</div>';
+  }
+  html += '<p class="muted">Para comprobarlo, puedes repetir la resta en la calculadora de tu teléfono: ' + fmt(r.A) + ' − ' + fmt(r.B) + '.</p>' +
+    btnRow(true, true, 'Entender mi resultado') + '</div>';
+  app.innerHTML = html;
+  $('btn-back').addEventListener('click', function () { go('p3'); });
+  $('btn-next').addEventListener('click', function () { go('p5'); });
+}
+
+function viewP5(app) {
+  var r = compute();
+  if (r.disp === null) { go('p3'); return; }
+  var t, body;
+  if (r.disp > 0) {
+    t = 'Tu resultado es positivo';
+    body = '<p>Tienes un margen disponible después de reservar el dinero para los compromisos identificados.</p>' +
+      '<p>Puedes decidir si deseas conservarlo, utilizarlo o destinarlo a una meta. Recuerda considerar la posibilidad de gastos imprevistos.</p>';
+  } else if (r.disp === 0) {
+    t = 'Tu resultado es cero';
+    body = '<p>Todo tu dinero tiene un destino asignado.</p>' +
+      '<p>Antes de realizar un gasto nuevo, revisa si puedes cubrirlo sin dejar desatendido alguno de tus compromisos.</p>';
+  } else {
+    t = 'Tu resultado es negativo';
+    body = '<p>Si el resultado es negativo, no significa que hayas fracasado.</p>' +
+      '<p>Significa que el dinero que tienes actualmente no alcanza para cubrir todos los compromisos identificados.</p>' +
+      (r.A === 0 ? '<p>Hoy no tienes dinero disponible, así que lo pendiente hasta tu próximo ingreso depende de ese ingreso o de lo que puedas posponer.</p>' : '') +
+      '<div class="notice"><b>Antes de preocuparte, revisa dos cosas:</b><ul class="rules">' +
+        '<li>¿Incluiste gastos que ya pagaste?</li>' +
+        '<li>¿Incluiste gastos que vencen después del ' + esc(dateShort()) + '?</li></ul>' +
+        'Si al quitarlos el resultado sigue negativo, es real: te faltan ' + fmt(-r.disp) + ' para cubrir lo pendiente hasta esa fecha.</div>' +
+      '<p>Revisa primero tus necesidades esenciales, las fechas de pago y los gastos que puedes reducir o posponer.</p>';
+  }
+  app.innerHTML = '<div class="card"><h2>Paso 5. Comprende tu resultado</h2><h3>' + t + '</h3>' + body +
+    (r.est > 0 ? '<div class="notice">Recuerda: usaste montos estimados, así que este resultado es aproximado.</div>' : '') +
+    btnRow(true, true, 'Reflexionar') + '</div>';
+  $('btn-back').addEventListener('click', function () { go('p4'); });
+  $('btn-next').addEventListener('click', function () { go('p6'); });
+}
+
+function viewP6(app) {
+  var r = compute();
+  if (r.disp === null) { go('p3'); return; }
+  var g = parseAmount(state.guess.raw), cmp = '';
+  if (!state.guess.skipped && g.value !== undefined) {
+    var diff = r.disp - g.value, msg;
+    if (diff < 0) msg = 'Tienes ' + fmt(-diff) + ' menos de lo que imaginabas.';
+    else if (diff > 0) msg = 'Tienes ' + fmt(diff) + ' más de lo que imaginabas.';
+    else msg = 'Es justo lo que imaginabas.';
+    cmp = '<div class="cmp"><div><small>Creías tener</small><b>' + fmt(g.value) + '</b></div><div><small>Según el ejercicio</small><b>' + fmt(r.disp) + '</b></div></div><p><b>' + msg + '</b></p>' +
+      (r.est > 0 ? '<p class="muted">Recuerda que el resultado es aproximado.</p>' : '');
+  } else {
+    cmp = '<p class="muted">No registraste una estimación inicial, así que no hay comparación. Según el ejercicio tienes ' + fmt(r.disp) + ' disponibles.</p>';
+  }
+  app.innerHTML = '<div class="card"><h2>Paso 6. Reflexiona</h2>' + cmp +
+    '<div class="q"><label class="qt" for="rf1">¿Tienes más o menos dinero del que imaginabas?</label><textarea id="rf1"></textarea></div>' +
+    '<div class="q"><label class="qt" for="rf2">¿Qué decisión tomarías ahora que conoces esta información?</label><textarea id="rf2"></textarea></div>' +
+    '<p class="muted">Estas respuestas son para ti: se quedan en tu teléfono y no se envían.</p>' +
+    (state.minutes ? '<p class="muted">Tiempo del ejercicio: ' + state.minutes + (state.minutes === 1 ? ' minuto' : ' minutos') + '.</p>' : '') +
+    '<p>No necesitas tener todas las respuestas desde el primer día. Lo importante es comenzar a conocer tu situación, comprobar tus números y mejorar tus decisiones conforme tengas información más precisa.</p>' +
+    btnRow(true, true, 'Continuar al cuestionario') + '</div>';
+  var a = $('rf1'), b = $('rf2'); a.value = state.reflect.more; b.value = state.reflect.decision;
+  a.addEventListener('input', function () { state.reflect.more = a.value; save(); });
+  b.addEventListener('input', function () { state.reflect.decision = b.value; save(); });
+  $('btn-back').addEventListener('click', function () { go('p5'); });
+  $('btn-next').addEventListener('click', function () {
+    if (state.survey.min === '' && state.minutes) state.survey.min = String(state.minutes);
+    go('survey');
+  });
+}
+
+/* ---------- cuestionario ---------- */
+function scaleHtml(name, lo, hi) {
+  var h = '<div class="scale" role="radiogroup">';
+  for (var i = 1; i <= 5; i++) h += '<label><input type="radio" name="' + name + '" value="' + i + '"><span>' + i + '</span></label>';
+  return h + '</div><div class="scalelbl"><span>' + lo + '</span><span>' + hi + '</span></div>';
+}
+function yesNoHtml(name) {
+  return '<div class="choice"><label><input type="radio" name="' + name + '" value="Sí"><span class="box">Sí</span></label>' +
+    '<label><input type="radio" name="' + name + '" value="No"><span class="box">No</span></label></div>';
+}
+
+function viewSurvey(app) {
+  var pasos = '';
+  var NOMBRES = {'Paso 1':'Tu punto de partida (dinero de hoy, fecha, tarjeta)','Paso 2':'Recordar tus compromisos','Paso 3':'Sumar tus compromisos','Paso 4':'Ver tu dinero disponible','Paso 5':'Comprender tu resultado','Paso 6':'Reflexionar','Ninguno':''};
+  ['Paso 1','Paso 2','Paso 3','Paso 4','Paso 5','Paso 6','Ninguno'].forEach(function (p) {
+    pasos += '<label class="chk"><input type="checkbox" class="cb-paso" value="' + p + '"> <span>' + (NOMBRES[p] ? '<b>' + p + '</b> · ' + NOMBRES[p] : p) + '</span></label>';
+  });
+  app.innerHTML = '<div class="card"><h2>Ayúdame a mejorar este ejercicio</h2>' +
+    '<p>Tu opinión importa más que tus números. <b>No escribas cifras de tu dinero.</b></p>' +
+    '<div class="q"><label class="qt" for="s_min">1. ¿Cuánto tiempo tardaste? (en minutos)</label><input class="plain" id="s_min" type="text" inputmode="numeric" autocomplete="off"></div>' +
+    '<div class="q"><span class="qt">2. ¿Pudiste completarlo sin ayuda?</span>' + yesNoHtml('s_sinAyuda') + '</div>' +
+    '<div class="q"><span class="qt">3. ¿Qué tan claras fueron las instrucciones?</span>' + scaleHtml('s_claridad', 'Nada claras', 'Muy claras') + '</div>' +
+    '<div class="q"><span class="qt">4. ¿En qué paso tuviste dificultades?</span><div class="opts" style="display:block">' + pasos + '</div></div>' +
+    '<div class="q"><label class="qt" for="s_significado">5. Explica qué significa tu resultado. Sin escribir cifras.</label><span class="hint">Ejemplo: «Después de apartar lo que debo pagar, me queda un poco para gastar» o «Lo que tengo hoy no alcanza para todo lo pendiente».</span><textarea id="s_significado"></textarea></div>' +
+    '<div class="q"><span class="qt">6. ¿Pudiste comprobar cómo se obtuvo el resultado?</span>' + yesNoHtml('s_comprobar') + '</div>' +
+    '<div class="q"><label class="qt" for="s_decision">7. ¿Qué decisión tomarías ahora? Sin escribir cifras.</label><span class="hint">Ejemplo: «Esperaría a cobrar para esa compra» o «Pagaría primero la tarjeta y guardaría lo que sobre».</span><textarea id="s_decision"></textarea></div>' +
+    '<div class="q"><span class="qt">8. ¿Qué tan útil te pareció?</span>' + scaleHtml('s_utilidad', 'Nada útil', 'Muy útil') + '</div>' +
+    '<div class="q"><label class="qt" for="s_mejorar">9. ¿Qué mejorarías?</label><span class="hint">Ejemplo: una pregunta que no entendiste, una palabra confusa o un paso que sobra.</span><textarea id="s_mejorar"></textarea></div>' +
+    '<div id="digits" class="notice warn" style="display:none"><b>Parece que escribiste cifras.</b> ¿Quieres quitarlas antes de enviar? Tus montos son privados.' +
+      '<div class="btnrow"><button type="button" class="btn secondary" id="btn-review">Revisar</button><button type="button" class="btn secondary" id="btn-force">Enviar así</button></div></div>' +
+    '<div class="err" id="err" role="alert"></div>' +
+    '<div class="btnrow"><button type="button" class="btn primary" id="btn-send">Enviar mis respuestas</button>' +
+    '<button type="button" class="btn secondary" id="btn-back">Atrás</button></div>' +
+    '<p class="muted" style="margin-top:14px">Solo se envían estas 9 respuestas. Ninguno de tus montos ni tu resultado sale de tu teléfono.</p></div>';
+
+  var S = state.survey;
+  $('s_min').value = S.min || '';
+  $('s_min').addEventListener('input', function () { S.min = $('s_min').value; save(); });
+  ['significado','decision','mejorar'].forEach(function (k) {
+    var el = $('s_' + k); el.value = S[k] || '';
+    el.addEventListener('input', function () { S[k] = el.value; state.digitsAck = false; save(); });
+  });
+  [['sinAyuda','s_sinAyuda'],['claridad','s_claridad'],['comprobar','s_comprobar'],['utilidad','s_utilidad']].forEach(function (pr) {
+    Array.prototype.forEach.call(document.getElementsByName(pr[1]), function (r) {
+      if (S[pr[0]] === r.value) r.checked = true;
+      r.addEventListener('change', function () { S[pr[0]] = r.value; save(); });
+    });
+  });
+  var cbs = app.querySelectorAll('.cb-paso');
+  Array.prototype.forEach.call(cbs, function (c) {
+    if ((S.pasos || []).indexOf(c.value) > -1) c.checked = true;
+    c.addEventListener('change', function () {
+      if (c.checked && c.value === 'Ninguno') { Array.prototype.forEach.call(cbs, function (o) { if (o !== c) o.checked = false; }); }
+      else if (c.checked) { Array.prototype.forEach.call(cbs, function (o) { if (o.value === 'Ninguno') o.checked = false; }); }
+      S.pasos = Array.prototype.filter.call(cbs, function (o) { return o.checked; }).map(function (o) { return o.value; });
+      save();
+    });
+  });
+  $('btn-back').addEventListener('click', function () { go('p6'); });
+  $('btn-review').addEventListener('click', function () { $('digits').style.display = 'none'; });
+  $('btn-force').addEventListener('click', function () { state.digitsAck = true; $('digits').style.display = 'none'; submitSurvey(); });
+  $('btn-send').addEventListener('click', function () {
+    var err = $('err'); err.textContent = '';
+    var m = String(S.min || '').trim();
+    if (!/^\d{1,4}$/.test(m)) { err.textContent = 'Pregunta 1: escribe los minutos con números enteros (por ejemplo 25).'; return; }
+    if (!S.sinAyuda) { err.textContent = 'Pregunta 2: elige Sí o No.'; return; }
+    if (!S.claridad) { err.textContent = 'Pregunta 3: elige un número del 1 al 5.'; return; }
+    if (!S.pasos || !S.pasos.length) { err.textContent = 'Pregunta 4: marca al menos una opción (o «Ninguno»).'; return; }
+    if (!S.comprobar) { err.textContent = 'Pregunta 6: elige Sí o No.'; return; }
+    if (!S.utilidad) { err.textContent = 'Pregunta 8: elige un número del 1 al 5.'; return; }
+    var hasDigits = /\d/.test((S.significado || '') + (S.decision || '') + (S.mejorar || ''));
+    if (hasDigits && !state.digitsAck) { $('digits').style.display = 'block'; $('digits').scrollIntoView({block:'center'}); return; }
+    submitSurvey();
+  });
+}
+
+var sending = false;
+function configured() {
+  if (!CONFIG.formId || CONFIG.formId.indexOf('PEGAR') > -1) return false;
+  for (var k in CONFIG.entries) { if (!CONFIG.entries[k] || CONFIG.entries[k].indexOf('PEGAR') > -1) return false; }
+  return true;
+}
+/* Construye el cuerpo del envío SOLO con las 9 respuestas del cuestionario. */
+function buildBody(S) {
+  var E = CONFIG.entries, p = new URLSearchParams();
+  p.append(E.minutos, String(S.min).trim());
+  p.append(E.sinAyuda, S.sinAyuda);
+  p.append(E.claridad, String(S.claridad));
+  (S.pasos || []).forEach(function (x) { p.append(E.pasos, x); });
+  p.append(E.significado, S.significado || '');
+  p.append(E.comprobar, S.comprobar);
+  p.append(E.decision, S.decision || '');
+  p.append(E.utilidad, String(S.utilidad));
+  p.append(E.mejorar, S.mejorar || '');
+  return p;
+}
+function prefilledUrl(S) {
+  var p = buildBody(S).toString();
+  return CONFIG.publicUrl + '?usp=pp_url&' + p;
+}
+function fallbackLink() {
+  if (!CONFIG.publicUrl || CONFIG.publicUrl.indexOf('PEGAR') > -1) return '';
+  return '<a href="' + esc(CONFIG.publicUrl) + '" target="_blank" rel="noopener noreferrer">responder aquí</a>';
+}
+function submitSurvey() {
+  if (sending) return;
+  sending = true;
+  var btn = $('btn-send'); if (btn) btn.disabled = true;
+  var err = $('err');
+  if (!configured()) {
+    sending = false; if (btn) btn.disabled = false;
+    if (err) err.textContent = 'El cuestionario todavía no está conectado al formulario (falta configurar CONFIG).';
+    return;
+  }
+  var url = 'https://docs.google.com/forms/d/e/' + encodeURIComponent(CONFIG.formId) + '/formResponse';
+  var body = buildBody(state.survey);
+  fetch(url, {method:'POST', mode:'no-cors', body:body, referrerPolicy:'no-referrer', credentials:'omit'})
+    .then(function () { go('thanks'); sending = false; })
+    .catch(function () {
+      sending = false; if (btn) btn.disabled = false;
+      if (err) err.innerHTML = 'No pudimos enviar tus respuestas desde aquí. No tienes que escribirlas otra vez: ' +
+        (configured() ? '<a href="' + esc(prefilledUrl(state.survey)) + '" target="_blank" rel="noopener noreferrer">abre el formulario con tus respuestas ya llenas</a> y solo toca «Enviar» allá.' : 'inténtalo de nuevo en un momento.');
+    });
+}
+
+function viewThanks(app) {
+  app.innerHTML = '<div class="card"><h2>Gracias</h2><p class="lead">Tus respuestas se enviaron.</p>' +
+    '<p>Si tienes dudas de que llegaron, ' + (fallbackLink() ? fallbackLink() : 'puedes pedir el enlace del formulario a quien te compartió esta guía') + '.</p>' +
+    '<div class="notice">Tus montos nunca salieron de este teléfono. Cuando termines, toca «Borrar mis datos» para limpiar la pantalla.</div>' +
+    '<div class="btnrow"><button type="button" class="btn primary" id="btn-done">Borrar mis datos y volver al inicio</button></div></div>';
+  $('btn-done').addEventListener('click', clearAll);
+}
+
+function clearAll() {
+  storageClear();
+  state = defaultState();
+  sending = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+$('btn-clear').addEventListener('click', clearAll);
+render();
+})();
+</script>
+</body>
+</html>
